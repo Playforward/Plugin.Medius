@@ -359,13 +359,27 @@ public sealed class MapsTests(LobbyFlowFixture fixture)
     {
         await using MediusTestClient client = new(113);
         await LoginWithCharacterAsync(client, "MagDeserter", 49);
+        // The client names the soldier by the id the list gave it (m_accountID, the owning account).
+        SendPlugin(client, w => { w.WriteU16(MagIds.Retail.CharacterListRequest); new MapsEnvelope { TransId = 9 }.Write(w); });
+        ZipperBitReader before = await ExpectPluginAsync(client, MagIds.Retail.CharacterListResponse);
+        MapsEnvelope.Read(before);
+        before.ReadBool();
+        before.ReadU8();
+        Assert.Equal(1, before.ReadU8());
+        Assert.Equal("Soldier49", MagCharacter.ReadShortString(before));
+        uint id = before.ReadU32();
 
-        SendDelete(client, 10, "SomeoneElse", 1);
+        SendDelete(client, 10, "SomeoneElse", id);
         ZipperBitReader refused = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
         Assert.Equal(10, MapsEnvelope.Read(refused).TransId);
         Assert.False(refused.ReadBool());
 
-        SendDelete(client, 11, "Soldier49", 1);
+        SendDelete(client, 11, "Soldier49", id + 1);   // not its id
+        ZipperBitReader wrongId = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
+        MapsEnvelope.Read(wrongId);
+        Assert.False(wrongId.ReadBool());
+
+        SendDelete(client, 11, "Soldier49", id);
         ZipperBitReader deleted = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
         Assert.Equal(11, MapsEnvelope.Read(deleted).TransId);
         Assert.True(deleted.ReadBool());

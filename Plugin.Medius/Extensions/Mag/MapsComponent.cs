@@ -54,8 +54,11 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
             if (File.Exists(path))
             {
                 Dictionary<int, MagCharacter> saved = System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, MagCharacter>>(File.ReadAllText(path)) ?? [];
-                foreach (MagCharacter character in saved.Values)
+                foreach ((int accountId, MagCharacter character) in saved)
                 {
+                    // m_accountID is the account the client names to the SVO stats pages;
+                    // soldiers saved before it was set all said 1.
+                    character.Id = (uint)accountId;
                     character.GrantStartingSkills(rules);
                     if (rules.Settings.RaiseSavedSoldiers && character.RaiseToLevel(rules.StartingLevel, rules))
                         Log.Information("[medius/MAPS] raised saved soldier {Name} to level {Level} ({Points} skill points)", character.Name, character.Level, character.SkillPoints);
@@ -274,6 +277,8 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
                     // A re-created soldier keeps the loadouts of the one it replaces, if they're their PMC's.
                     if (_characters.TryGetValue(owner.AccountId, out MagCharacter? previous) && previous.Faction == created.Faction)
                         created.Loadouts = previous.Loadouts;
+                    // m_accountID: the client asks the SVO for its stats by this id (MagSvo).
+                    created.Id = (uint)owner.AccountId;
                     _characters[owner.AccountId] = created;
                     SaveCharacters();
                 }
@@ -435,6 +440,13 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
                     files.Count == 0 ? "no patches" : string.Join(", ", files.Select(f => $"{f.Name} ({f.Size} bytes)")));
                 foreach (byte[] reply in MapsWriters.PatchReply(version, files))
                     Reply(connection, reply);
+                break;
+
+            // NetMessageUnlocks (2.12 only): the client telling the lobby which unlocks
+            // (unlocks.zpr) it owns locally. It goes one way and nothing answers it; the
+            // queue's game type lock is decided on the client (JOURNAL, DLC lock).
+            case var _ when ids.Table.NameOf(type) == "NetMessageUnlocks":
+                Log.Debug("{Tag} {Connection}: NetMessageUnlocks ({Bytes}); nothing to answer", Tag, connection, Convert.ToHexString(record.Data));
                 break;
 
             default:

@@ -29,6 +29,7 @@ public sealed class MagCharacter
     public uint UniverseId { get; set; }
     /// <summary>The player's SceNpId (36 bytes), as the client sent it.</summary>
     public byte[] NpId { get; set; } = new byte[36];
+    /// <summary>m_accountID: the owning lobby account (MapsComponent sets it); the client names it to the SVO stats pages.</summary>
     public uint Id { get; set; } = 1;
 
     public byte Level { get; set; } = 1;
