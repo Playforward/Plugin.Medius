@@ -198,6 +198,16 @@ public sealed class MagSettings
     /// </summary>
     public bool CreateVehicles { get; set; } = true;
 
+    /// <summary>
+    /// EXPERIMENTAL, off by default (BotBrain WO-v2-equipment E0b,
+    /// 2026-11-22): the game server makes a NetObjectProjectile for every
+    /// grenade and rocket thrown or fired (people's and bots'), moves it as
+    /// it flies and takes it away when it goes off, so other consoles can
+    /// draw it. The object's token, u8 and u32 are [guess]es (MAG
+    /// JOURNAL.md, the E0b entry); turn it on only for a live test.
+    /// </summary>
+    public bool ReplicateProjectiles { get; set; }
+
     /// <summary>The URL path the web listener serves the patches under.</summary>
     public string PatchPath { get; set; } = "/mag/patches";
 
