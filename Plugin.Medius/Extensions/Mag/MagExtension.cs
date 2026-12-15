@@ -362,6 +362,39 @@ public sealed class MagBotSettings
     public string RecordDirectory { get; set; } = "";
 
     /// <summary>
+    /// Path to a shared SQLite roster database (<c>RosterStore</c>) for
+    /// persistent bot personas, cross-match relationships, and progression.
+    /// Pointing <c>BotBrain.Sandbox --title mag --roster &lt;path&gt;</c> at the
+    /// same file lets simulated matches advance bot levels used here. Empty
+    /// uses the deterministic persona level curve instead. Only used when the
+    /// brain runs in this process; a separate brain has its own setting.
+    /// </summary>
+    public string RosterPath { get; set; } = "";
+
+    /// <summary>
+    /// Port for BotBrain's live inspector: open <c>http://127.0.0.1:&lt;port&gt;/</c>
+    /// in a browser to watch each game with bots as it is played, with what
+    /// every bot is thinking. 0 (the default) turns it off. Read when the
+    /// brain starts, so a change needs a restart. Only used when the brain
+    /// runs in this process; a separate brain has its own <c>--inspect</c>.
+    /// </summary>
+    public int InspectPort { get; set; }
+
+    /// <summary>
+    /// Address the live inspector listens on. Empty means this machine only
+    /// (127.0.0.1); "any" lets other machines on the network watch, and it
+    /// shows every player's position, so only on a network you trust.
+    /// </summary>
+    public string InspectAddress { get; set; } = "";
+
+    /// <summary>
+    /// Whether a bot soldier that reaches the maximum level takes the veteran
+    /// respec (back to level 1, veteran level + 1), as a person may choose to.
+    /// Off by default: whether real players mostly did is not known [guess].
+    /// </summary>
+    public bool VeteranRespec { get; set; }
+
+    /// <summary>
     /// Whether a bot's weapon is replicated as a player's client does (the
     /// item in hand and its ammunition count, which is what makes the others
     /// see and hear it fire). Off leaves bots holding nothing and shooting
@@ -394,6 +427,15 @@ public sealed class MagMatchmakingSettings
     /// out of play to tell a client-0 cause from a Deck one.
     /// </summary>
     public ushort FirstClientIndex { get; set; }
+
+    /// <summary>
+    /// A test knob: this many seconds after the first person enters a game,
+    /// the team with the fewest points runs out of them, and the game ends
+    /// as a real one does (score change, end-of-game countdown, post game).
+    /// 0 (the default) leaves games to run their course. For repeating match
+    /// ends quickly (the 2026-12-13 crash at the post game).
+    /// </summary>
+    public uint EndGameAfterSeconds { get; set; }
 
     /// <summary>The minimum for <paramref name="gameType"/>, or null to use the game's own.</summary>
     public int? MinPlayersFor(string gameType) =>
