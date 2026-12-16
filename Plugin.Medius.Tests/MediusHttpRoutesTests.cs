@@ -40,12 +40,12 @@ public sealed class MediusHttpRoutesTests
         try
         {
             using TcpClient client = new();
-            await client.ConnectAsync(IPAddress.Loopback, port);
+            await client.ConnectAsync(IPAddress.Loopback, port, TestContext.Current.CancellationToken);
             NetworkStream stream = client.GetStream();
             // As Killzone 2 1.29 sends it (first SVO request, 2026-10-30), at PS Rewired's root path.
             await stream.WriteAsync(Encoding.ASCII.GetBytes(
                 "GET /killzone2/index?languageID=1 HTTP/1.0\r\nHost: svo.test\r\nConnection: close\r\n" +
-                "X-SVOMac: 04d1fba9e47ac792eade8bf111ecf6cc\r\nSVO-Platform: PS3\r\nContent-Length: 0\r\n\r\n"));
+                "X-SVOMac: 04d1fba9e47ac792eade8bf111ecf6cc\r\nSVO-Platform: PS3\r\nContent-Length: 0\r\n\r\n"), TestContext.Current.CancellationToken);
             StringBuilder received = new();
             byte[] buffer = new byte[8192];
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));

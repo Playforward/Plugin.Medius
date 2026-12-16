@@ -230,7 +230,7 @@ public sealed class LobbyFlowTests(LobbyFlowFixture fixture)
     {
         using UdpClient udp = new(0);
         await udp.SendAsync(new byte[] { 0, 0, 0, 1 }, 4, new IPEndPoint(IPAddress.Loopback, fixture.NatPort));
-        UdpReceiveResult reply = await udp.ReceiveAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        UdpReceiveResult reply = await udp.ReceiveAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(6, reply.Buffer.Length);
         Assert.Equal(new byte[] { 127, 0, 0, 1 }, reply.Buffer[..4]);
         Assert.Equal(((IPEndPoint)udp.Client.LocalEndPoint!).Port, reply.Buffer[4] << 8 | reply.Buffer[5]);

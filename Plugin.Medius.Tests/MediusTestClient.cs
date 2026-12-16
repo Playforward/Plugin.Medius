@@ -48,8 +48,8 @@ internal sealed class MediusTestClient : IAsyncDisposable
             AppId = appId,
             TargetWorldId = worldId,
             Key = new RSA_KEY(),
-            SessionKey = sessionKey,
-            AccessToken = accessToken,
+            SessionKey = sessionKey!, // the vendored message takes null for none
+            AccessToken = accessToken!,
         });
         await ExpectAsync<RT_MSG_SERVER_CONNECT_REQUIRE>();
         Send(new RT_MSG_CLIENT_CONNECT_READY_REQUIRE());
@@ -196,7 +196,7 @@ internal sealed class MediusTestClient : IAsyncDisposable
         byte[]? hash = encrypted ? _pending.GetRange(3, 4).ToArray() : null;
         byte[] payload = _pending.GetRange(header, length).ToArray();
         _pending.RemoveRange(0, header + length);
-        _received.Enqueue(BaseScertMessage.Instantiate((RT_MSG_TYPE)(id & 0x7F), hash, payload, MediusVersion, _cipher));
+        _received.Enqueue(BaseScertMessage.Instantiate((RT_MSG_TYPE)(id & 0x7F), hash!, payload, MediusVersion, _cipher));
         return true;
     }
 

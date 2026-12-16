@@ -21,12 +21,9 @@
   </ItemGroup>
 
   <!-- Protocol/ is vendored from Horizon (MIT, see Protocol/LICENSE.Horizon)
-       and kept close to upstream; it predates nullable annotations. -->
-  <ItemGroup>
-    <Compile Update="Protocol\**\*.cs">
-      <Nullable>disable</Nullable>
-    </Compile>
-  </ItemGroup>
+       and kept close to upstream; it predates nullable annotations. Its
+       nullable warnings are silenced by Protocol/.editorconfig (<Nullable> is
+       per project, not per file, so it cannot be turned off here). -->
 
   <!-- MAG's skill/level/item tables, extracted from the retail disc's game.psarc.sdat (see MagSkillTable). -->
   <ItemGroup>

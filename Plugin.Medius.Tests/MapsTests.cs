@@ -170,7 +170,7 @@ public sealed class MapsTests(LobbyFlowFixture fixture)
             {
                 w.WriteU16(MagIds.Retail.CreateCharacterRequest);
                 new MapsEnvelope { TransId = 7 }.Write(w);
-                MagCharacter.WriteShortString(w, "Sarge");
+                MagCharacter.WriteShortString(w, "MagSoldier!0");   // the client's own name for it
                 w.WriteU8(2);                 // faction
                 w.WriteU8(0);
                 w.WriteU8(0);
@@ -191,7 +191,7 @@ public sealed class MapsTests(LobbyFlowFixture fixture)
         Assert.True(list.ReadBool());
         Assert.Equal(1, list.ReadU8());
         Assert.Equal(1, list.ReadU8());               // one summary
-        Assert.Equal("Sarge", MagCharacter.ReadShortString(list));
+        Assert.Equal("MagSoldier", MagCharacter.ReadShortString(list));   // the ticket's online ID
         list.ReadU32();                               // id
         Assert.Equal(2, list.ReadU8());               // faction
         Assert.Equal(4, list.ReadU8());
@@ -294,7 +294,7 @@ public sealed class MapsTests(LobbyFlowFixture fixture)
         SendReSpec(client, MagIds.Retail.FactionReSpecRequest, 0);
         ZipperBitReader moved = await ExpectPluginAsync(client, MagIds.Retail.CharacterReSpecResponse);
         Assert.Equal(0, moved.ReadU8());
-        Assert.Equal("Soldier46", MagCharacter.ReadShortString(moved));
+        Assert.Equal("MagTurncoat", MagCharacter.ReadShortString(moved));
         moved.ReadU32();                                  // id
         Assert.Equal(0, moved.ReadU8());                  // faction
         moved.ReadU8();                                   // skill specialty
@@ -366,20 +366,20 @@ public sealed class MapsTests(LobbyFlowFixture fixture)
         before.ReadBool();
         before.ReadU8();
         Assert.Equal(1, before.ReadU8());
-        Assert.Equal("Soldier49", MagCharacter.ReadShortString(before));
+        Assert.Equal("MagDeserter", MagCharacter.ReadShortString(before));
         uint id = before.ReadU32();
 
-        SendDelete(client, 10, "SomeoneElse", id);
+        SendDelete(client, 10, "MagDeserter", id + 1);   // not its id
         ZipperBitReader refused = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
         Assert.Equal(10, MapsEnvelope.Read(refused).TransId);
         Assert.False(refused.ReadBool());
 
-        SendDelete(client, 11, "Soldier49", id + 1);   // not its id
+        SendDelete(client, 11, "MagDeserter", 0);   // nor this
         ZipperBitReader wrongId = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
         MapsEnvelope.Read(wrongId);
         Assert.False(wrongId.ReadBool());
 
-        SendDelete(client, 11, "Soldier49", id);
+        SendDelete(client, 11, "MagDeserter!0", id);   // only the id counts
         ZipperBitReader deleted = await ExpectPluginAsync(client, MagIds.Retail.DeleteCharacterResponse);
         Assert.Equal(11, MapsEnvelope.Read(deleted).TransId);
         Assert.True(deleted.ReadBool());

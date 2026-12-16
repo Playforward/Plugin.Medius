@@ -253,6 +253,8 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
             case var _ when type == ids.CharacterListRequest:
                 MapsEnvelope listRequest = MapsEnvelope.Read(reader);
                 List<MagCharacter> saved = connection.Client is { Account: { } lister } && _characters.TryGetValue(lister.AccountId, out MagCharacter? mine) ? [mine] : [];
+                if (connection.Client is { Account: { } named } && saved is [var listed] && NameFromAccount(listed, named))
+                    SaveCharacters();
                 Log.Information("{Tag} {Connection}: character list request; {Count} saved ({Names})", Tag, connection, saved.Count, string.Join(", ", saved.Select(c => c.Name)));
                 List<MagCharacterSlot> slots = saved.Select(c => new MagCharacterSlot(c)).ToList();
                 while (slots.Count < Math.Max((int)settings.CharacterSlots, 1))
@@ -279,6 +281,7 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
                         created.Loadouts = previous.Loadouts;
                     // m_accountID: the client asks the SVO for its stats by this id (MagSvo).
                     created.Id = (uint)owner.AccountId;
+                    NameFromAccount(created, owner);
                     _characters[owner.AccountId] = created;
                     SaveCharacters();
                 }
@@ -292,7 +295,7 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
                 MagDeleteCharacterRequest doomed = MagDeleteCharacterRequest.Read(reader);
                 MagCharacter? current = CharacterOf(connection);
                 string? deleteFailure = current is null ? "no character"
-                    : current.Name != doomed.Name || current.Id != doomed.CharacterId ? $"it is not theirs (they have {current.Name}, id {current.Id})"
+                    : current.Id != doomed.CharacterId ? $"it is not theirs (they have {current.Name}, id {current.Id})"
                     : null;
                 if (deleteFailure is null && _characters.TryRemove(connection.Client!.AccountId, out _))
                     SaveCharacters();
@@ -622,6 +625,24 @@ public sealed class MapsComponent(MediusContext context, MagSettings settings, M
     }
 
     /// <summary>The soldier of the account logged in on this connection, if it has one.</summary>
+    /// <summary>
+    /// Names the soldier after its account, i.e. the online ID in the PSN or
+    /// RPCN ticket the player signed in with (<see cref="Authenticate"/>).
+    /// The name the client asks for is its own: the online ID plus "!" and a
+    /// number ("dyllan500!0"; mage_g 1.00 formats "%s!%d" at 0x81cec, a
+    /// counter from 0, perhaps the PS3 profile slot [guess]), and the client
+    /// shows the record's name unchanged. Retail soldiers went by their online
+    /// ID. True when the name changed (a soldier saved before this).
+    /// </summary>
+    private static bool NameFromAccount(MagCharacter soldier, Lobby.MediusAccount account)
+    {
+        if (account.Name.Length == 0 || soldier.Name == account.Name)
+            return false;
+        Log.Information("[medius/MAPS] soldier {Requested} is named after its account: {Name}", soldier.Name, account.Name);
+        soldier.Name = account.Name;
+        return true;
+    }
+
     private MagCharacter? CharacterOf(ScertConnection connection) =>
         connection.Client is { Account: { } account } && _characters.TryGetValue(account.AccountId, out MagCharacter? character) ? character : null;
 

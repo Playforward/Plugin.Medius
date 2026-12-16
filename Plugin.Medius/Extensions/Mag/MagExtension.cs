@@ -340,52 +340,21 @@ public sealed class MagBotSettings
     public bool FillToTeamSize { get; set; }
 
     /// <summary>
-    /// Where the BotBrain service listens. Empty runs the brain inside the
-    /// game server's own process (still over the same protocol, on loopback),
-    /// which needs nothing else started.
+    /// Where the BotBrain service (<c>BotBrain.Host</c>) listens. Empty means
+    /// no brain: the game runs with people only and no bots (Rule 9). The
+    /// brain's own settings (recordings, roster, live inspector) are its flags
+    /// (<c>--record</c>, <c>--roster</c>, <c>--inspect</c>), not the game server's.
     /// </summary>
     public string BrainHost { get; set; } = "";
     public int BrainPort { get; set; } = 24800;
 
     /// <summary>
     /// The folder of map packages (<c>&lt;level&gt;-&lt;hash&gt;.bbmap</c>, made by
-    /// BotBrain's map tool from the level's collision). The game server and
-    /// the brain both read them: a level with no package gets no bots.
+    /// BotBrain's map tool from the level's collision). The game server's bots
+    /// walk on them, and the brain reads its own copy (its <c>--maps</c>): a
+    /// level with no package gets no bots.
     /// </summary>
     public string MapDirectory { get; set; } = "maps";
-
-    /// <summary>
-    /// A folder to record each game with bots into (<c>*.bbrec</c>), for
-    /// BotBrain's replay viewer. Empty records nothing. Only used when the
-    /// brain runs in this process; a separate brain has its own setting.
-    /// </summary>
-    public string RecordDirectory { get; set; } = "";
-
-    /// <summary>
-    /// Path to a shared SQLite roster database (<c>RosterStore</c>) for
-    /// persistent bot personas, cross-match relationships, and progression.
-    /// Pointing <c>BotBrain.Sandbox --title mag --roster &lt;path&gt;</c> at the
-    /// same file lets simulated matches advance bot levels used here. Empty
-    /// uses the deterministic persona level curve instead. Only used when the
-    /// brain runs in this process; a separate brain has its own setting.
-    /// </summary>
-    public string RosterPath { get; set; } = "";
-
-    /// <summary>
-    /// Port for BotBrain's live inspector: open <c>http://127.0.0.1:&lt;port&gt;/</c>
-    /// in a browser to watch each game with bots as it is played, with what
-    /// every bot is thinking. 0 (the default) turns it off. Read when the
-    /// brain starts, so a change needs a restart. Only used when the brain
-    /// runs in this process; a separate brain has its own <c>--inspect</c>.
-    /// </summary>
-    public int InspectPort { get; set; }
-
-    /// <summary>
-    /// Address the live inspector listens on. Empty means this machine only
-    /// (127.0.0.1); "any" lets other machines on the network watch, and it
-    /// shows every player's position, so only on a network you trust.
-    /// </summary>
-    public string InspectAddress { get; set; } = "";
 
     /// <summary>
     /// Whether a bot soldier that reaches the maximum level takes the veteran

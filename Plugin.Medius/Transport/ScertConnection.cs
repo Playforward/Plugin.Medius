@@ -107,7 +107,7 @@ public sealed class ScertConnection
             byte[] payload = _pending.GetRange(header, length).ToArray();
             _pending.RemoveRange(0, header + length);
 
-            BaseScertMessage? message = BaseScertMessage.Instantiate((RT_MSG_TYPE)(id & 0x7F), encrypted ? hash : null, payload, MediusVersion, Cipher);
+            BaseScertMessage? message = BaseScertMessage.Instantiate((RT_MSG_TYPE)(id & 0x7F), hash, payload, MediusVersion, Cipher);
             if (message is null)
                 continue;
 

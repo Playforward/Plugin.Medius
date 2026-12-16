@@ -202,6 +202,6 @@ public abstract class MediusComponent(MediusContext context)
             PlayerId = 0,
             ScertId = Interlocked.Increment(ref _nextScertId),
             PlayerCount = 0x0001,
-            IP = connection.Remote?.Address,
+            IP = connection.Remote?.Address ?? System.Net.IPAddress.Any, // what the writer sends for a null IP anyway
         });
 }
