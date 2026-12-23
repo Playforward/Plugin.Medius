@@ -200,6 +200,8 @@ public sealed class MagMessageIds
     [MagMessage("NetMessageDisMountSeat")] public ushort DisMountSeat { get; private set; }
     [MagMessage("NetMessageKillSelf")] public ushort KillSelf { get; private set; }
     [MagMessage("NetMessageResuscitate")] public ushort Resuscitate { get; private set; }
+    /// <summary>Client resupply notification at a supply point: u8 action (0 start, 1 stop) + u32 target handle (1.00 0x20B, 2.12 0x21D).</summary>
+    [MagMessage("NetMessageResupply")] public ushort Resupply { get; private set; }
     /// <summary>
     /// An object message (ids 1000–1499 carry a u32 object id after the type,
     /// 1.00 0x148658): a player starting or stopping an objective, and the

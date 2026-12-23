@@ -317,6 +317,9 @@ public sealed class MagSettings
 
     /// <summary>How won games move the Shadow War (<see cref="MagShadowWar"/>).</summary>
     public MagShadowWarSettings ShadowWar { get; set; } = new();
+
+    /// <summary>How the game server sends its updates: packets filled toward the MTU, and characters by distance (<see cref="MagReplicationSettings"/>).</summary>
+    public MagReplicationSettings Replication { get; set; } = new();
 }
 
 /// <summary>
@@ -412,3 +415,48 @@ public sealed class MagMatchmakingSettings
             ? entry.Value
             : null;
 }
+
+/// <summary>
+/// The game server's sending (title.json "Replication"). From a tester's own
+/// build (2026-12-17, code not shared), who measured about 20% more frames in
+/// Domination from fuller packets and 10–20% more from the rings:
+/// <list type="bullet">
+/// <item>Packets: every message for a player waits up to <see cref="FlushMs"/>
+/// and goes out with the others in RT messages of up to
+/// <see cref="PacketBytes"/>, not one message (and one TCP send) each.</item>
+/// <item>Rings: another character's movement (state, place, aim, held items)
+/// reaches a player at the rate of the ring it stands in, <see cref="Rings"/>
+/// (under 150 m 10 a second, to 250 m 5, past that 3.3); damage, deaths,
+/// spawns and the rest go at once. Vehicles move at <see cref="VehicleHz"/>
+/// everywhere (they caused the client's worst spikes).</item>
+/// </list>
+/// </summary>
+public sealed class MagReplicationSettings
+{
+    /// <summary>The most an RT message of batched plugin records carries, bytes (0 sends each message alone). 1300 leaves room for the RT header, encryption and TCP/IP under a 1500-byte MTU.</summary>
+    public int PacketBytes { get; set; } = 1300;
+
+    /// <summary>The longest a message waits to be batched, ms.</summary>
+    public int FlushMs { get; set; } = 10;
+
+    /// <summary>Whether characters' movement is sent by distance rings.</summary>
+    public bool RingsEnabled { get; set; } = true;
+
+    /// <summary>The rings, nearest first: up to MaxDistance metres (on the ground) at Hz updates a second; the last ring reaches everything past the one before.</summary>
+    public List<MagReplicationRing> Rings { get; set; } =
+    [
+        new() { MaxDistance = 150, Hz = 10 },
+        new() { MaxDistance = 250, Hz = 5 },
+        new() { MaxDistance = float.MaxValue, Hz = 3.3f },
+    ];
+
+    /// <summary>Vehicle movement updates a second, in every ring (0 leaves vehicles as they were).</summary>
+    public float VehicleHz { get; set; } = 6;
+}
+
+public sealed class MagReplicationRing
+{
+    public float MaxDistance { get; set; }
+    public float Hz { get; set; }
+}
+

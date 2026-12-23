@@ -61,10 +61,20 @@ internal static class MagClientSteps
     }
 
     /// <summary>Waits for one plugin record from plugin 31 and checks its type.</summary>
+    /// <summary>Records that came in a message with others (the game server batches them toward the MTU), waiting to be expected.</summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MediusTestClient, Queue<PluginRecord>> Batched = new();
+
     public static async Task<ZipperBitReader> ExpectPluginAsync(MediusTestClient client, ushort type)
     {
-        RtServerPluginToApp message = await client.ExpectAsync<RtServerPluginToApp>();
-        PluginRecord record = Assert.Single(message.Records);
+        Queue<PluginRecord> waiting = Batched.GetOrCreateValue(client);
+        if (waiting.Count == 0)
+        {
+            RtServerPluginToApp message = await client.ExpectAsync<RtServerPluginToApp>();
+            Assert.NotEmpty(message.Records);
+            foreach (PluginRecord batched in message.Records)
+                waiting.Enqueue(batched);
+        }
+        PluginRecord record = waiting.Dequeue();
         Assert.Equal(31, record.PluginId);
         ZipperBitReader reader = new(record.Data);
         Assert.Equal(type, reader.ReadU16());

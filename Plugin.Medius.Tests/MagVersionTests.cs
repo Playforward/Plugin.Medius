@@ -136,6 +136,23 @@ public sealed class MagVersionTests
         Assert.Equal([7u, 8u, 9u, 10u, 11u], Enumerable.Range(0, 5).Select(_ => reader.ReadU32()));
     }
 
+    /// <summary>From level 15 a soldier may volunteer as squad leader: the record says so, and is no longer for it.</summary>
+    [Fact]
+    public void A_soldier_may_lead_a_squad_from_level_15()
+    {
+        static byte[] Record(byte level)
+        {
+            ZipperBitWriter w = new();
+            new MagCharacter { Name = "Lead", Level = level }.WriteRecord(w, Patch);
+            return w.ToArray();
+        }
+        Assert.Equal((0, 1, 1), (new MagCharacter { Level = 14 }.LeadershipLevel, new MagCharacter { Level = 15 }.LeadershipLevel, new MagCharacter { Level = 70 }.LeadershipLevel));
+        // Level 14 to 15 changes one bit (0b1110 to 0b1111), and the leadership level another.
+        byte[] a = Record(14), b = Record(15);
+        Assert.Equal(a.Length, b.Length);
+        Assert.Equal(2, a.Zip(b).Sum(p => System.Numerics.BitOperations.PopCount((uint)(p.First ^ p.Second))));
+    }
+
     [Fact]
     public void Character_list_response_has_no_flag_byte_in_2_12()
     {

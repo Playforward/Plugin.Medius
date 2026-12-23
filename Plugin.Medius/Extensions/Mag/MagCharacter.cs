@@ -259,12 +259,47 @@ public sealed class MagCharacter
         return character;
     }
 
+    /// <summary>Every leader role needs level 15 (wiki: Squad Leader § Requirements) [data].</summary>
+    public const int LeaderLevel = 15;
+
+    /// <summary>
+    /// The highest rank the soldier may volunteer for (character_leadership_abilities.zpr:
+    /// 0 none, 1 squad leader, 2 platoon leader, 3 OIC). The client drops every
+    /// nomination past it, so at 0 nobody can ask to lead, whatever their
+    /// level. The ranks above squad leader need leadership points too
+    /// (experience.zpr, ExperienceLeadershipLevel2 and 3) [data].
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public byte LeadershipLevel => (byte)(Level < LeaderLevel ? 0 : LeadershipPoints switch
+    {
+        >= CommanderPoints => 3,
+        >= PlatoonLeaderPoints => 2,
+        _ => 1,
+    });
+
+    /// <summary>The leadership points that open platoon leader and OIC (experience.zpr) [data].</summary>
+    public const int PlatoonLeaderPoints = 100, CommanderPoints = 350;
+
+    /// <summary>
+    /// The points earned by finishing games as a leader: the career stat of that
+    /// name over every game type, so a veteran respec keeps them.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public uint LeadershipPoints
+    {
+        get
+        {
+            lock (this) // the lobby adds games to the career under the same lock
+                return (uint)Math.Clamp(CareerStats.Values.Sum(c => c.GetValueOrDefault("LeadershipPoints")), 0, uint.MaxValue);
+        }
+    }
+
     /// <summary>
     /// MagNetCharacterRecord in the order mage_g 0x8bda40 reads it (2.12:
     /// 0x70e914, the same through +0x228 and then <see cref="Unknown22A"/> and
     /// <see cref="Unknown238"/>). The notes give the net record offset;
-    /// FromRecord (0x8bd7f8) fills each from the zServer record. Leadership,
-    /// play time and nominations stay zero.
+    /// FromRecord (0x8bd7f8) fills each from the zServer record. Play time and
+    /// nominations stay zero.
     /// </summary>
     public void WriteRecord(ZipperBitWriter writer, MagClientVersion version)
     {
@@ -281,8 +316,8 @@ public sealed class MagCharacter
         writer.WriteU8(SkillPoints);      // +0x88 m_skillPoints
         foreach (MagLoadout loadout in Loadouts)
             loadout.Write(writer);
-        writer.WriteU8(0);                // +0x1a4 m_leadershipLevel
-        writer.WriteU32(0);               // +0x1a8 m_leadershipPoints
+        writer.WriteU8(LeadershipLevel);  // +0x1a4 m_leadershipLevel
+        writer.WriteU32(LeadershipPoints); // +0x1a8 m_leadershipPoints
         writer.WriteU32(0);               // +0x1ac m_timePlayedSec
         writer.WriteU32(0);               // +0x1d4 (zServer record +0x1b8), not in the Dump
         writer.WriteU8(HeadId);           // +0x1d8 m_headID
@@ -527,8 +562,8 @@ public sealed class MagCharacter
     /// skill points (clamped to a byte, 0x8a82e8), and the experience becomes
     /// the table's value for the level. Returns whether anything changed; a
     /// soldier already at or above it is left as it is. AwardLevel also
-    /// recomputes the leadership level from leadership points, which this
-    /// server keeps at zero [C].
+    /// recomputes the leadership level from leadership points [C]
+    /// (<see cref="LeadershipLevel"/>).
     /// </summary>
     public bool RaiseToLevel(int level, MagRules rules)
     {
